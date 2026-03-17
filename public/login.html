@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #0b1020;
+        --card: #121a33;
+        --text: #e8ecff;
+        --muted: #a9b2d6;
+        --border: rgba(255, 255, 255, 0.12);
+        --primary: #6ea8fe;
+        --danger: #ff6b6b;
+      }
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial,
+          sans-serif;
+        background: radial-gradient(
+            1200px 600px at 20% -10%,
+            rgba(110, 168, 254, 0.35),
+            transparent 60%
+          ),
+          radial-gradient(
+            900px 500px at 110% 10%,
+            rgba(195, 110, 254, 0.25),
+            transparent 60%
+          ),
+          var(--bg);
+        color: var(--text);
+      }
+      .container {
+        max-width: 920px;
+        margin: 0 auto;
+        padding: 28px 16px 80px;
+      }
+      .card {
+        border: 1px solid var(--border);
+        background: color-mix(in srgb, var(--card) 92%, black 8%);
+        border-radius: 14px;
+        padding: 18px;
+        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32);
+      }
+      h1 {
+        font-size: 22px;
+        margin: 0 0 8px;
+      }
+      .sub {
+        margin: 0 0 14px;
+        color: var(--muted);
+      }
+      label {
+        display: block;
+        margin: 10px 0 6px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      input {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: rgba(0, 0, 0, 0.22);
+        color: var(--text);
+        outline: none;
+      }
+      input:focus {
+        border-color: color-mix(in srgb, var(--primary) 70%, white 30%);
+      }
+      .actions {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        margin-top: 14px;
+        flex-wrap: wrap;
+      }
+      button {
+        padding: 10px 14px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: color-mix(in srgb, var(--primary) 34%, transparent 66%);
+        color: var(--text);
+        cursor: pointer;
+      }
+      button.secondary {
+        background: transparent;
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+      a {
+        color: var(--primary);
+        text-decoration: none;
+      }
+      .msg {
+        margin-top: 12px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: rgba(0, 0, 0, 0.18);
+        white-space: pre-wrap;
+        word-break: break-word;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas,
+          'Liberation Mono', monospace;
+        font-size: 13px;
+      }
+      .error {
+        border-color: color-mix(in srgb, var(--danger) 70%, var(--border) 30%);
+        color: color-mix(in srgb, var(--danger) 80%, white 20%);
+      }
+      .hint {
+        margin-top: 10px;
+        color: var(--muted);
+        font-size: 13px;
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas,
+          'Liberation Mono', monospace;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      @media (max-width: 720px) {
+        .row {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="card">
+        <h1>Login</h1>
+        <p class="sub">Đăng nhập để nhận access/refresh token</p>
+
+        <form id="form">
+          <div class="row">
+            <div>
+              <label for="email">Email</label>
+              <input id="email" name="email" type="email" autocomplete="email" required />
+            </div>
+            <div></div>
+            <div>
+              <label for="password">Password</label>
+              <input
+                id="password"
+                name="password"
+                type="password"
+                autocomplete="current-password"
+                required
+              />
+            </div>
+            <div></div>
+          </div>
+
+          <div class="actions">
+            <button id="submit" type="submit">Login</button>
+            <button id="me" class="secondary" type="button">Call /auth/me</button>
+            <button id="clear" class="secondary" type="button">Clear tokens</button>
+            <a href="/register.html">Chưa có tài khoản? Register</a>
+          </div>
+        </form>
+
+        <div id="msg" class="msg" hidden></div>
+        <div class="hint">
+          <span>Access token lưu tại <code>localStorage.accessToken</code></span>
+          <span>Refresh token lưu tại <code>localStorage.refreshToken</code></span>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const form = document.getElementById('form');
+      const emailEl = document.getElementById('email');
+      const passwordEl = document.getElementById('password');
+      const submitBtn = document.getElementById('submit');
+      const meBtn = document.getElementById('me');
+      const clearBtn = document.getElementById('clear');
+      const msgEl = document.getElementById('msg');
+
+      function setMessage(text, isError) {
+        msgEl.hidden = false;
+        msgEl.textContent = text;
+        msgEl.classList.toggle('error', Boolean(isError));
+      }
+
+      function clearMessage() {
+        msgEl.hidden = true;
+        msgEl.textContent = '';
+        msgEl.classList.remove('error');
+      }
+
+      function storeTokens(payload) {
+        if (!payload) return;
+        if (payload.accessToken) localStorage.setItem('accessToken', payload.accessToken);
+        if (payload.refreshToken) localStorage.setItem('refreshToken', payload.refreshToken);
+        if (payload.user) localStorage.setItem('user', JSON.stringify(payload.user));
+      }
+
+      function clearTokens() {
+        localStorage.removeItem('accessToken');
+        localStorage.removeItem('refreshToken');
+        localStorage.removeItem('user');
+      }
+
+      async function postJson(path, body) {
+        const res = await fetch(path, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const text = await res.text();
+        let json = null;
+        try {
+          json = text ? JSON.parse(text) : null;
+        } catch {
+          json = null;
+        }
+        return { ok: res.ok, status: res.status, json, text };
+      }
+
+      async function getJson(path, accessToken) {
+        const res = await fetch(path, {
+          method: 'GET',
+          headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+        });
+        const text = await res.text();
+        let json = null;
+        try {
+          json = text ? JSON.parse(text) : null;
+        } catch {
+          json = null;
+        }
+        return { ok: res.ok, status: res.status, json, text };
+      }
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clearMessage();
+
+        const email = (emailEl.value || '').trim();
+        const password = passwordEl.value || '';
+
+        if (!email) {
+          setMessage('Email không được để trống', true);
+          return;
+        }
+        if (!password) {
+          setMessage('Password không được để trống', true);
+          return;
+        }
+
+        submitBtn.disabled = true;
+        try {
+          const { ok, status, json, text } = await postJson('/auth/login', {
+            email,
+            password,
+          });
+
+          if (!ok) {
+            const details = json ? JSON.stringify(json, null, 2) : text;
+            setMessage(`Login thất bại (HTTP ${status})\n${details}`, true);
+            return;
+          }
+
+          storeTokens(json);
+          setMessage(
+            `Login thành công. Đang chuyển về Home...\n${JSON.stringify(json, null, 2)}`,
+            false,
+          );
+          window.location.assign('/');
+        } catch (err) {
+          setMessage(String(err?.message ?? err), true);
+        } finally {
+          submitBtn.disabled = false;
+        }
+      });
+
+      meBtn.addEventListener('click', async () => {
+        clearMessage();
+        const token = localStorage.getItem('accessToken') || '';
+        if (!token) {
+          setMessage('Chưa có accessToken trong localStorage', true);
+          return;
+        }
+        try {
+          const { ok, status, json, text } = await getJson('/auth/me', token);
+          if (!ok) {
+            const details = json ? JSON.stringify(json, null, 2) : text;
+            setMessage(`/auth/me thất bại (HTTP ${status})\n${details}`, true);
+            return;
+          }
+          setMessage(`/auth/me OK\n${JSON.stringify(json, null, 2)}`, false);
+        } catch (err) {
+          setMessage(String(err?.message ?? err), true);
+        }
+      });
+
+      clearBtn.addEventListener('click', () => {
+        clearTokens();
+        setMessage('Đã xoá token khỏi localStorage', false);
+      });
+    </script>
+  </body>
+</html>

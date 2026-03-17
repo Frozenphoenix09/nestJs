@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Register</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #0b1020;
+        --card: #121a33;
+        --text: #e8ecff;
+        --muted: #a9b2d6;
+        --border: rgba(255, 255, 255, 0.12);
+        --primary: #6ea8fe;
+        --danger: #ff6b6b;
+      }
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial,
+          sans-serif;
+        background: radial-gradient(
+            1200px 600px at 20% -10%,
+            rgba(110, 168, 254, 0.35),
+            transparent 60%
+          ),
+          radial-gradient(
+            900px 500px at 110% 10%,
+            rgba(195, 110, 254, 0.25),
+            transparent 60%
+          ),
+          var(--bg);
+        color: var(--text);
+      }
+      .container {
+        max-width: 920px;
+        margin: 0 auto;
+        padding: 28px 16px 80px;
+      }
+      .card {
+        border: 1px solid var(--border);
+        background: color-mix(in srgb, var(--card) 92%, black 8%);
+        border-radius: 14px;
+        padding: 18px;
+        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32);
+      }
+      h1 {
+        font-size: 22px;
+        margin: 0 0 8px;
+      }
+      .sub {
+        margin: 0 0 14px;
+        color: var(--muted);
+      }
+      label {
+        display: block;
+        margin: 10px 0 6px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      input {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: rgba(0, 0, 0, 0.22);
+        color: var(--text);
+        outline: none;
+      }
+      input:focus {
+        border-color: color-mix(in srgb, var(--primary) 70%, white 30%);
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .actions {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        margin-top: 14px;
+      }
+      button {
+        padding: 10px 14px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: color-mix(in srgb, var(--primary) 34%, transparent 66%);
+        color: var(--text);
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+      a {
+        color: var(--primary);
+        text-decoration: none;
+      }
+      .msg {
+        margin-top: 12px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: rgba(0, 0, 0, 0.18);
+        white-space: pre-wrap;
+        word-break: break-word;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas,
+          'Liberation Mono', monospace;
+        font-size: 13px;
+      }
+      .error {
+        border-color: color-mix(in srgb, var(--danger) 70%, var(--border) 30%);
+        color: color-mix(in srgb, var(--danger) 80%, white 20%);
+      }
+      .hint {
+        margin-top: 10px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      @media (max-width: 720px) {
+        .row {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="card">
+        <h1>Register</h1>
+        <p class="sub">Tạo tài khoản mới</p>
+
+        <form id="form">
+          <div class="row">
+            <div>
+              <label for="email">Email</label>
+              <input id="email" name="email" type="email" autocomplete="email" required />
+            </div>
+            <div></div>
+            <div>
+              <label for="password">Password</label>
+              <input
+                id="password"
+                name="password"
+                type="password"
+                autocomplete="new-password"
+                minlength="6"
+                required
+              />
+            </div>
+            <div>
+              <label for="confirm">Confirm password</label>
+              <input
+                id="confirm"
+                name="confirm"
+                type="password"
+                autocomplete="new-password"
+                minlength="6"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="actions">
+            <button id="submit" type="submit">Register</button>
+            <a href="/login.html">Đã có tài khoản? Login</a>
+          </div>
+        </form>
+
+        <div id="msg" class="msg" hidden></div>
+        <div class="hint">
+          Sau khi register thành công, access/refresh token sẽ được lưu trong localStorage.
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const form = document.getElementById('form');
+      const emailEl = document.getElementById('email');
+      const passwordEl = document.getElementById('password');
+      const confirmEl = document.getElementById('confirm');
+      const submitBtn = document.getElementById('submit');
+      const msgEl = document.getElementById('msg');
+
+      function setMessage(text, isError) {
+        msgEl.hidden = false;
+        msgEl.textContent = text;
+        msgEl.classList.toggle('error', Boolean(isError));
+      }
+
+      function clearMessage() {
+        msgEl.hidden = true;
+        msgEl.textContent = '';
+        msgEl.classList.remove('error');
+      }
+
+      function storeTokens(payload) {
+        if (!payload) return;
+        if (payload.accessToken) localStorage.setItem('accessToken', payload.accessToken);
+        if (payload.refreshToken) localStorage.setItem('refreshToken', payload.refreshToken);
+        if (payload.user) localStorage.setItem('user', JSON.stringify(payload.user));
+      }
+
+      async function postJson(path, body) {
+        const res = await fetch(path, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const text = await res.text();
+        let json = null;
+        try {
+          json = text ? JSON.parse(text) : null;
+        } catch {
+          json = null;
+        }
+        return { ok: res.ok, status: res.status, json, text };
+      }
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clearMessage();
+
+        const email = (emailEl.value || '').trim();
+        const password = passwordEl.value || '';
+        const confirm = confirmEl.value || '';
+
+        if (!email) {
+          setMessage('Email không được để trống', true);
+          return;
+        }
+        if (password.length < 6) {
+          setMessage('Password tối thiểu 6 ký tự', true);
+          return;
+        }
+        if (password !== confirm) {
+          setMessage('Confirm password không khớp', true);
+          return;
+        }
+
+        submitBtn.disabled = true;
+        try {
+          const { ok, status, json, text } = await postJson('/auth/register', {
+            email,
+            password,
+          });
+
+          if (!ok) {
+            const details = json ? JSON.stringify(json, null, 2) : text;
+            setMessage(`Register thất bại (HTTP ${status})\n${details}`, true);
+            return;
+          }
+
+          storeTokens(json);
+          setMessage(`Register thành công\n${JSON.stringify(json, null, 2)}`, false);
+        } catch (err) {
+          setMessage(String(err?.message ?? err), true);
+        } finally {
+          submitBtn.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>
