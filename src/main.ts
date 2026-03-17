@@ -2,7 +2,6 @@ import { NestFactory } from '@nestjs/core';
 import { BadRequestException, ValidationPipe } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ConfigService } from '@nestjs/config';
-import { join } from 'node:path';
 import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { flattenValidationErrors } from './common/validation/validation-errors';
@@ -36,7 +35,6 @@ async function bootstrap() {
         : false,
     credentials: true,
   });
-  app.useStaticAssets(join(process.cwd(), 'public'));
   app.useGlobalFilters(new HttpExceptionFilter());
   app.useGlobalPipes(
     new ValidationPipe({
